@@ -4,11 +4,13 @@ import {
   type UIMessage,
   type UIMessageChunk,
 } from "ai";
+import { getDefaultStore } from "jotai";
 import {
   type ChatMessage,
   type ContentPart,
   getModelManager,
 } from "../models/manager";
+import { generationSettingsAtom } from "../models/atoms";
 
 const log = (...args: unknown[]) => console.log("[Transport]", ...args);
 const logError = (...args: unknown[]) => console.error("[Transport]", ...args);
@@ -121,6 +123,7 @@ export class GemmaTransport implements ChatTransport<UIMessage> {
         });
 
         try {
+          const settings = getDefaultStore().get(generationSettingsAtom);
           let tokenCount = 0;
           await manager.streamGenerate(
             chatMessages,
@@ -141,9 +144,9 @@ export class GemmaTransport implements ChatTransport<UIMessage> {
               });
             },
             {
-              maxNewTokens: 512,
-              temperature: 0.7,
-              topP: 0.9,
+              maxNewTokens: settings.maxNewTokens,
+              temperature: settings.temperature,
+              topP: settings.topP,
               ...(options.abortSignal ? { signal: options.abortSignal } : {}),
             },
           );

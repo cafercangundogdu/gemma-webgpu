@@ -1,10 +1,15 @@
+import { Streamdown } from "streamdown";
+import { code } from "@streamdown/code";
 import { type UIMessage } from "ai";
+
+import "streamdown/styles.css";
 
 interface ChatMessageProps {
   message: UIMessage;
+  isStreaming?: boolean;
 }
 
-export function ChatMessage({ message }: ChatMessageProps) {
+export function ChatMessage({ message, isStreaming }: ChatMessageProps) {
   const isUser = message.role === "user";
 
   const images = message.parts
@@ -57,8 +62,18 @@ export function ChatMessage({ message }: ChatMessageProps) {
           </div>
         )}
         {text && (
-          <div className="text-sm leading-relaxed whitespace-pre-wrap">
-            {text}
+          <div className="text-sm leading-relaxed">
+            {isUser ? (
+              <p className="whitespace-pre-wrap">{text}</p>
+            ) : (
+              <Streamdown
+                animated
+                plugins={{ code }}
+                isAnimating={!!isStreaming}
+              >
+                {text}
+              </Streamdown>
+            )}
           </div>
         )}
       </div>

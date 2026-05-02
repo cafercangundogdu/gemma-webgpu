@@ -16,10 +16,12 @@
     "@ai-sdk/provider": "^3.0.8",
     "@ai-sdk/react": "^3.0.170",
     "@huggingface/transformers": "^4.1.0",
+    "@streamdown/code": "^1.1.1",
     "ai": "^6.0.168",
     "jotai": "^2.19.1",
     "react": "^19.2.5",
-    "react-dom": "^19.2.5"
+    "react-dom": "^19.2.5",
+    "streamdown": "^2.5.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.12",

@@ -2,11 +2,13 @@ export {
   activeModelAtom,
   activeModelIdAtom,
   availableModelsAtom,
+  generationSettingsAtom,
   loadingModelIdAtom,
   loadModelAtom,
   modelStatesAtom,
   unloadModelAtom,
 } from "./atoms";
+export type { GenerationSettings } from "./atoms";
 export { getModelCache } from "./cache";
 export { ALL_MODEL_IDS, MODEL_CONFIGS } from "./definitions";
 export type {

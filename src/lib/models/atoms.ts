@@ -3,6 +3,18 @@ import { createInitialStates } from "./definitions";
 import { getModelManager } from "./manager";
 import { type ModelId, type ModelState } from "./types";
 
+export interface GenerationSettings {
+  maxNewTokens: number;
+  temperature: number;
+  topP: number;
+}
+
+export const generationSettingsAtom = atom<GenerationSettings>({
+  maxNewTokens: 2048,
+  temperature: 1.0,
+  topP: 0.95,
+});
+
 export const modelStatesAtom = atom<Record<ModelId, ModelState>>(
   createInitialStates(),
 );

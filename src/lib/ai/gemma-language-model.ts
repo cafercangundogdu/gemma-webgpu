@@ -33,7 +33,7 @@ function extractContentFromParts(
   parts: Array<{
     type: string;
     text?: string;
-    data?: string;
+    data?: string | URL | Uint8Array;
     mediaType?: string;
   }>,
 ): string | ContentPart[] {
@@ -49,13 +49,13 @@ function extractContentFromParts(
     ) {
       contentParts.push({
         type: "image",
-        data: p.data,
+        data: typeof p.data === "string" ? p.data : p.data.toString(),
         mimeType: p.mediaType,
       });
     } else if (p.type === "image" && p.data) {
       contentParts.push({
         type: "image",
-        data: p.data,
+        data: typeof p.data === "string" ? p.data : p.data.toString(),
         mimeType: p.mediaType ?? "image/png",
       });
     }

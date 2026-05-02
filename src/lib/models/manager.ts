@@ -118,8 +118,8 @@ function parseToolCalls(text: string): ToolCall[] {
   const matches = text.matchAll(regex);
   for (const match of matches) {
     calls.push({
-      name: match[1],
-      arguments: match[2].replace(/<\|"\|>/g, '"'),
+      name: match[1]!,
+      arguments: match[2]!.replace(/<\|"\|>/g, '"'),
     });
   }
   return calls;
@@ -282,7 +282,7 @@ function formatToolResponse(name: string, result: string): string {
 
 interface PreparedInput {
   prompt: string;
-  images: RawImage[];
+  images: Promise<RawImage>[];
   tools: ToolDefinition[];
 }
 
@@ -290,7 +290,7 @@ function buildPrompt(
   messages: ChatMessage[],
   tools?: ToolDefinition[],
 ): PreparedInput {
-  const images: RawImage[] = [];
+  const images: Promise<RawImage>[] = [];
   const hasTools = tools && tools.length > 0;
 
   let prompt = "";
@@ -478,17 +478,47 @@ export class ModelManager {
       throw new Error("Tokenizer not available");
     }
 
-    const { prompt, images } = buildPrompt(messages, tools);
+    const hasImages = messages.some(
+      (msg) =>
+        typeof msg.content !== "string" &&
+        msg.content.some((p) => p.type === "image"),
+    );
 
-    if (images.length > 0) {
+    if (hasImages) {
+      const templateMessages = [];
+      const images: Promise<RawImage>[] = [];
+
+      for (const msg of messages) {
+        const role = msg.role === "assistant" ? "model" : msg.role;
+        if (typeof msg.content === "string") {
+          templateMessages.push({ role, content: msg.content });
+        } else {
+          const content: { type: string; text?: string }[] = [];
+          for (const part of msg.content) {
+            if (part.type === "text") {
+              content.push({ type: "text", text: part.text });
+            } else if (part.type === "image") {
+              content.push({ type: "image" });
+              images.push(RawImage.fromURL(part.data));
+            }
+          }
+          templateMessages.push({ role, content });
+        }
+      }
+
+      const prompt = processor.apply_chat_template(templateMessages, {
+        add_generation_prompt: true,
+      });
+
       log("Processing with", images.length, "images");
-      const resolved = await Promise.all(images.map((img) => img));
-      const inputs = await processor(prompt, resolved, {
+      const resolved = await Promise.all(images);
+      const inputs = await processor(prompt, resolved, undefined, {
         add_special_tokens: false,
       });
       return inputs;
     }
 
+    const { prompt } = buildPrompt(messages, tools);
     return tokenizer(prompt, { add_special_tokens: false });
   }
 
@@ -509,9 +539,9 @@ export class ModelManager {
 
     const result = await model.generate({
       ...inputs,
-      max_new_tokens: options?.maxNewTokens ?? 512,
-      temperature: options?.temperature ?? 0.7,
-      top_p: options?.topP ?? 0.9,
+      max_new_tokens: options?.maxNewTokens ?? 2048,
+      temperature: options?.temperature ?? 1.0,
+      top_p: options?.topP ?? 0.95,
       do_sample: true,
     });
 
